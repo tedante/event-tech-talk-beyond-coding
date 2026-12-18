@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2eee3">
+  <title>Database drill: sort ten tables</title>
+  <style>
+    :root {
+      --paper: #f2eee3;
+      --paper-2: #e9e3d5;
+      --ink: #141414;
+      --muted: #6f685d;
+      --line: #d3cbb8;
+      --accent: #d9472a;
+      --accent-soft: #f7dcd3;
+      --good: #2f6b4f;
+      --good-soft: #d9e7de;
+      --warn: #a8781c;
+      --warn-soft: #f1e3c2;
+      --bad: #a12f22;
+      --bad-soft: #f3d4cf;
+      --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+      --font-body: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px 40px;
+    }
+
+    .wrap.is-timed {
+      padding-bottom: 130px;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.is-on {
+      display: block;
+      animation: rise .35s ease both;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .step {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin: 26px 0 10px;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: clamp(30px, 7vw, 46px);
+      line-height: 1.02;
+      letter-spacing: -.02em;
+      margin: 0 0 14px;
+    }
+
+    h2 {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: clamp(24px, 5.5vw, 34px);
+      line-height: 1.1;
+      margin: 0 0 10px;
+    }
+
+    h3 {
+      font-family: var(--font-display);
+      font-weight: 500;
+      font-size: 20px;
+      line-height: 1.2;
+      margin: 0 0 6px;
+    }
+
+    p {
+      font-size: 16px;
+      line-height: 1.58;
+      margin: 0 0 14px;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .small {
+      font-size: 14px;
+    }
+
+    .lead {
+      font-size: 18px;
+    }
+
+    .rulebox {
+      background: var(--paper-2);
+      border: 1px solid var(--line);
+      padding: 16px 18px;
+      margin: 20px 0;
+    }
+
+    .rulebox p:last-child {
+      margin-bottom: 0;
+    }
+
+    .tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border: 1px solid currentColor;
+      margin-right: 6px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--paper);
+      padding: 16px 20px;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: opacity .15s;
+    }
+
+    .btn:active {
+      opacity: .8;
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .btn+.btn {
+      margin-top: 10px;
+    }
+
+    /* story and table briefing */
+    .story-list {
+      margin: 0 0 18px;
+      padding-left: 22px;
+    }
+
+    .story-list li {
+      font-size: 16px;
+      line-height: 1.55;
+      margin-bottom: 10px;
+    }
+
+    .brief {
+      border-top: 1px solid var(--line);
+      padding-top: 16px;
+      margin-top: 20px;
+    }
+
+    .brief-item {
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .brief-item:last-child {
+      border-bottom: 0;
+    }
+
+    .brief-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      padding-top: 3px;
+    }
+
+    .brief-name {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .brief-facts {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin: 3px 0 5px;
+      line-height: 1.45;
+    }
+
+    .brief-role {
+      font-size: 15px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    .brief-role em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .note {
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      padding: 12px 14px;
+      font-size: 15px;
+      line-height: 1.5;
+      margin: 20px 0;
+    }
+
+    .note p {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .note p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* decision legend */
+    .legend {
+      border-top: 1px solid var(--line);
+      margin: 24px 0 4px;
+      padding-top: 16px;
+    }
+
+    .legend-title {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .legend-row {
+      display: grid;
+      grid-template-columns: 88px 1fr;
+      gap: 12px;
+      align-items: start;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .legend-row:last-child {
+      border-bottom: 0;
+    }
+
+    .legend-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      padding: 4px 6px;
+      border: 1px solid;
+      text-align: center;
+    }
+
+    .legend-tag.keep {
+      color: var(--good);
+      border-color: var(--good);
+      background: var(--good-soft);
+    }
+
+    .legend-tag.merge {
+      color: var(--warn);
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .legend-tag.delete {
+      color: var(--bad);
+      border-color: var(--bad);
+      background: var(--bad-soft);
+    }
+
+    .legend-text {
+      font-size: 15px;
+      line-height: 1.5;
+      margin: 0;
+    }
+
+    /* cards */
+    .card {
+      border: 1px solid var(--line);
+      background: var(--paper-2);
+      margin: 18px 0;
+      padding: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .card-name {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .card-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: 14px;
+    }
+
+    .card-row:last-of-type {
+      border-bottom: 0;
+    }
+
+    .card-row .k {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      flex: none;
+    }
+
+    .card-row .v {
+      text-align: right;
+    }
+
+    .choices {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .choice {
+      border: 1px solid var(--line);
+      background: var(--paper);
+      padding: 13px 10px;
+      font-size: 15px;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 2px;
+      text-align: center;
+      transition: border-color .15s, background .15s;
+    }
+
+    .choice:active {
+      border-color: var(--ink);
+    }
+
+    .choice.is-picked {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .choice.is-picked::before {
+      content: "✓ ";
+      color: var(--accent);
+    }
+
+
+    .hint {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 12px;
+      line-height: 1.45;
+    }
+
+    .hint.warn {
+      color: var(--bad);
+    }
+
+    /* bottom bar */
+    .bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--paper);
+      border-top: 1px solid var(--line);
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      z-index: 10;
+    }
+
+    .bar .wrap {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0;
+      display: block;
+      min-height: 0;
+    }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .timer {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 600;
+      min-width: 62px;
+      color: var(--accent);
+    }
+
+    .timer.is-low {
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: .35;
+      }
+    }
+
+    .bar .btn {
+      width: auto;
+      flex: 1;
+      padding: 13px 16px;
+      font-size: 16px;
+    }
+
+    .bar .btn[disabled] {
+      opacity: .35;
+    }
+
+    /* answers */
+    .answer {
+      border: 1px solid var(--line);
+      margin: 12px 0;
+      padding: 14px 16px;
+      background: var(--paper-2);
+    }
+
+    .answer-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .answer-name {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .verdict {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+
+    .verdict.keep {
+      color: var(--good);
+      border-color: var(--good);
+      background: var(--good-soft);
+    }
+
+    .verdict.merge {
+      color: var(--warn);
+      border-color: var(--warn);
+      background: var(--warn-soft);
+    }
+
+    .verdict.delete {
+      color: var(--bad);
+      border-color: var(--bad);
+      background: var(--bad-soft);
+    }
+
+    .answer p {
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .answer p:last-child {
+      margin-bottom: 0;
+    }
+
+    .trap {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .yourpick {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 14px;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      text-align: left;
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .summary-table th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .summary-table td.pick {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    @media (min-width: 720px) {
+      .cards-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 18px;
+        align-items: start;
+      }
+
+      .choices {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .card-row .v {
+        text-align: left;
+      }
+
+      .card-row {
+        justify-content: space-between;
+      }
+
+      .brief-item {
+        grid-template-columns: 36px 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="wrap" id="mainWrap">
+
+    <div class="topline">
+      <span>Database drill</span>
+      <span id="navLabel">Story</span>
+    </div>
+
+    <!-- Screen 1: the story -->
+    <section class="screen is-on" id="screenStory">
+      <p class="step">Step 1 of 4</p>
+      <h1>Exercise</h1>
+      <p class="lead muted">Before you touch anything, read the situation.</p>
+
+      <h2 style="margin-top:26px">The client</h2>
+      <p>A learning platform called <strong>belajarfreekitiew.com</strong>. About twelve thousand registered students.
+        It sells
+        courses, runs webinars, sends email newsletters, and pays affiliates for referrals.</p>
+      <p>The site runs on WordPress. The owner built it over four years, one plugin at a time. Every new request from
+        the business became another plugin. Every plugin brought its own tables.</p>
+
+      <h2 style="margin-top:26px">The complaint</h2>
+      <p>The site is slow. The admin team enters the same student twice. Reports disagree with each other. The owner
+        wants to rebuild from scratch and thinks that will fix everything.</p>
+
+      <h2 style="margin-top:26px">The numbers</h2>
+      <p>The database holds <strong>180 tables</strong> and a <strong>1.4GB</strong> backup. That is more than the
+        platform needs, and most of it belongs to plugins the site stopped using.</p>
+      <p>Your job is not to rebuild. Your job is to decide what to keep. You get ten tables to sort, alone, in five
+        minutes.</p>
+
+      <div class="note">
+        <p>The next screen explains what each table holds and who still uses it. Read that before you decide.</p>
+      </div>
+
+      <button class="btn" id="briefBtn">Show me the ten tables</button>
+    </section>
+
+    <!-- Screen 2: table briefing -->
+    <section class="screen" id="screenBrief">
+      <p class="step">Step 2 of 4</p>
+      <h2>What each table is for</h2>
+      <p class="muted small">These are the ten tables you will sort. Read what each one holds before you decide
+        anything.</p>
+
+      <div class="brief">
+
+        <div class="brief-item">
+          <span class="brief-num">01</span>
+          <div>
+            <p class="brief-name">students</p>
+            <p class="brief-facts">12,480 rows · written today · owned by login and profile</p>
+            <p class="brief-role">Every student account on the platform. Email, password, and the few profile fields the
+              team shows. Almost every other table points back to this one. <em>If this breaks, nobody can log in.</em>
+            </p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">02</span>
+          <div>
+            <p class="brief-name">student_contacts</p>
+            <p class="brief-facts">2,800 rows · last written 2023 · owned by an old signup form plugin</p>
+            <p class="brief-role">Phone number and address for some students. It looks like a copy of <em>students</em>,
+              because it is. The old form plugin created it before the current signup page existed. <em>The site now
+                reads contact details straight from students.</em></p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">03</span>
+          <div>
+            <p class="brief-name">quiz_scores</p>
+            <p class="brief-facts">480,000 rows · written yesterday · owned by the course platform</p>
+            <p class="brief-role">Every quiz a student took, with the score and the date. This is the only record of how
+              students performed. <em>Deleting it means students lose their history.</em></p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">04</span>
+          <div>
+            <p class="brief-name">email_clicks</p>
+            <p class="brief-facts">1,200,000 rows · last written 2023 · owned by the email newsletter plugin</p>
+            <p class="brief-role">Which subscriber opened which email and clicked which link. Marketing used it to test
+              subject lines. The link tests stopped in 2023. <em>No business report reads this table now.</em></p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">05</span>
+          <div>
+            <p class="brief-name">email_queue</p>
+            <p class="brief-facts">150,000 rows · written today · owned by the background worker</p>
+            <p class="brief-role">Emails waiting to go out and emails that already went out, such as quiz results and
+              certificates. The platform needs this table to work every minute. <em>It is a queue, not a log.</em></p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">06</span>
+          <div>
+            <p class="brief-name">webinar_packages</p>
+            <p class="brief-facts">40 rows · last written 2022 · owned by the old webinar plugin</p>
+            <p class="brief-role">Names and prices of webinar bundles sold two years ago. The site stopped using that
+              plugin. But old paid orders still point at these package IDs. <em>It looks dead, and it is not.</em></p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">07</span>
+          <div>
+            <p class="brief-name">student_profiles</p>
+            <p class="brief-facts">198,000 rows · written today · owned by the website itself</p>
+            <p class="brief-role">Extra student details stored one field per row: first name, phone, city, avatar
+              choice. The website stores them this way by design. The new system wants these as normal columns. <em>Not
+                all of it is used.</em></p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">08</span>
+          <div>
+            <p class="brief-name">order_totals</p>
+            <p class="brief-facts">92,000 rows · written today · owned by the store</p>
+            <p class="brief-role">A summary of every order: total, status, date. The store writes to it on each sale. It
+              can also be recalculated from <em>orders</em> and <em>order_items</em>. It exists because reports used to
+              be slow.</p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">09</span>
+          <div>
+            <p class="brief-name">password_resets</p>
+            <p class="brief-facts">3,000 rows · last written 2021 · owned by an old login plugin</p>
+            <p class="brief-role">One row every time someone asked for a password reset link. Each link stopped working
+              an hour after it was sent. The plugin that wrote this table was replaced in 2021. <em>Nothing on the site
+                reads it, and no link in it works.</em></p>
+          </div>
+        </div>
+
+        <div class="brief-item">
+          <span class="brief-num">10</span>
+          <div>
+            <p class="brief-name">search_history</p>
+            <p class="brief-facts">8,600,000 rows · written today · owned by the search plugin</p>
+            <p class="brief-role">A record of every search term typed on the site. It was turned on to debug one broken
+              search result two years ago. Nobody reads it now. <em>It is the biggest table in the database because
+                nobody switched the setting off.</em></p>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="note">
+        <p>The client will not answer every question. Some of this you will only learn by reading the code or asking the
+          person who still works there.</p>
+      </div>
+
+      <div class="legend">
+        <p class="legend-title">The three decisions</p>
+        <div class="legend-row">
+          <span class="legend-tag keep">Keep</span>
+          <p class="legend-text">Leave the table where it is. Something still reads it or writes to it. If you are not
+            sure, this is the safe pick.</p>
+        </div>
+        <div class="legend-row">
+          <span class="legend-tag merge">Merge</span>
+          <p class="legend-text">Move the rows into another table, then stop writing to the old one. Use this when two
+            tables hold the same kind of data.</p>
+        </div>
+        <div class="legend-row">
+          <span class="legend-tag delete">Delete</span>
+          <p class="legend-text">Drop the table after an export and a check. Use this only when you can name what
+            breaks, and the answer is nothing. There is no undo, so you need a reason you can defend.</p>
+        </div>
+      </div>
+
+      <button class="btn" id="startBtn">Start the 5-minute drill</button>
+      <button class="btn ghost" id="backToStory">Back to the story</button>
+    </section>
+
+    <!-- Screen 3: cards -->
+    <section class="screen" id="screenCards">
+      <p class="step">Step 3 of 4</p>
+      <h2>Sort the ten tables</h2>
+      <p class="muted small">One decision per table. Tap a button to pick it, tap again to clear it. Done unlocks once
+        all ten have a pick.</p>
+      <div class="cards-grid" id="cardsGrid"></div>
+    </section>
+
+    <!-- Screen 4: summary -->
+    <section class="screen" id="screenSummary">
+      <p class="step">Step 4 of 4</p>
+      <h2>Your picks</h2>
+      <p class="muted small">Check your answers before I show mine. Which card do you doubt most?</p>
+      <table class="summary-table" id="summaryTable">
+        <thead>
+          <tr>
+            <th>Table</th>
+            <th>Decision</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <button class="btn" id="revealBtn" style="margin-top:22px">Show the speaker's answers</button>
+    </section>
+
+    <!-- Screen 5: answers -->
+    <section class="screen" id="screenAnswers">
+      <h2>What I chose, and why</h2>
+      <p class="muted small">These are my answers, not the only correct answers. It depends on who reads the table.</p>
+      <div id="answersList"></div>
+
+      <div class="rulebox" style="margin-top:28px">
+        <p
+          style="font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">
+          Three questions to keep</p>
+        <p>Is this still used?</p>
+        <p>Who reads it?</p>
+        <p>What breaks if we delete it?</p>
+      </div>
+      <button class="btn ghost" id="restartBtn">Run the drill again</button>
+    </section>
+
+  </div>
+
+  <div class="bar" id="bottomBar" style="display:none">
+    <div class="wrap">
+      <div class="bar-row">
+        <span class="timer" id="timer">05:00</span>
+        <button class="btn" id="doneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var STORAGE_KEY = "triage-10-cards-v5-en";
+
+      var TABLES = [
+        {
+          name: "students",
+          rows: 12480,
+          last: "today",
+          owner: "login and profile",
+          content: "account, email, password",
+          verdict: "keep",
+          why: "This is the core account table. Nearly every other table points to it.",
+          trap: null
+        },
+        {
+          name: "student_contacts",
+          rows: 2800,
+          last: "2023",
+          owner: "old signup form plugin",
+          content: "phone, address",
+          verdict: "merge",
+          why: "A copy of students. Merge the missing details into students, then switch it off.",
+          trap: "It looks like a duplicate, but the old form may still write to it. Check the code before you switch it off."
+        },
+        {
+          name: "quiz_scores",
+          rows: 480000,
+          last: "yesterday",
+          owner: "course platform",
+          content: "score and date per quiz",
+          verdict: "keep",
+          why: "The only record of how students performed. You cannot rebuild it later.",
+          trap: null
+        },
+        {
+          name: "email_clicks",
+          rows: 1200000,
+          last: "2023",
+          owner: "email newsletter plugin",
+          content: "who opened which email and clicked which link",
+          verdict: "delete",
+          why: "Marketing statistics from 2023. No report reads it now. Export it, then drop it.",
+          trap: "It is the second biggest table here. Ask marketing once, because the export is the only copy you get."
+        },
+        {
+          name: "email_queue",
+          rows: 150000,
+          last: "today",
+          owner: "background worker",
+          content: "emails waiting and emails already sent",
+          verdict: "keep",
+          why: "The queue is still running. Clear the old sent ones, not the table.",
+          trap: "Dropping this table stops quiz results and certificates from sending. Only clear the old sent emails."
+        },
+        {
+          name: "webinar_packages",
+          rows: 40,
+          last: "2022",
+          owner: "old webinar plugin",
+          content: "package name and price",
+          verdict: "keep",
+          why: "Old paid orders still point at these package IDs. While those orders exist, this table stays.",
+          trap: "It is small and old, so it looks like an easy delete. Check the references from old orders first."
+        },
+        {
+          name: "student_profiles",
+          rows: 198000,
+          last: "today",
+          owner: "the website itself",
+          content: "name, phone, city, avatar choice, one field per row",
+          verdict: "merge",
+          why: "These are student details that belong as columns in students.",
+          trap: "This is a key-value pattern. Move only the fields the app actually reads."
+        },
+        {
+          name: "order_totals",
+          rows: 92000,
+          last: "today",
+          owner: "store",
+          content: "order total, status, date",
+          verdict: "merge",
+          why: "A summary that can be recalculated from orders and order_items. Move any missing columns into orders, then drop the copy.",
+          trap: "It is updated today, so it looks important. Check old reports before you remove it."
+        },
+        {
+          name: "password_resets",
+          rows: 3000,
+          last: "2021",
+          owner: "old login plugin",
+          content: "reset link, expiry, request date",
+          verdict: "delete",
+          why: "Expired reset links from 2021. The plugin is gone, and no link in it works.",
+          trap: "Every row has an email and a token, so it looks like live data. Each link died an hour after it was sent."
+        },
+        {
+          name: "search_history",
+          rows: 8600000,
+          last: "today",
+          owner: "search plugin",
+          content: "every search term typed on the site",
+          verdict: "delete",
+          why: "A log with no business reader. Export it if a developer still tests search with it.",
+          trap: "Dropping the table is only half the job. Turn the setting off, or the plugin creates it again."
+        }
+      ];
+
+      var VERDICT_LABEL = { keep: "Keep", merge: "Merge", delete: "Delete" };
+
+      var state = { picks: {} };
+
+      var $ = function (id) { return document.getElementById(id); };
+      var mainWrap = $("mainWrap");
+      var cardsGrid = $("cardsGrid");
+      var navLabel = $("navLabel");
+      var bottomBar = $("bottomBar");
+      var timerEl = $("timer");
+      var doneBtn = $("doneBtn");
+      var timerId = null;
+      var remaining = 300;
+      var finished = false;
+
+      function esc(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmt(n) { return n.toLocaleString("en-US"); }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ picks: state.picks }));
+        } catch (err) {
+          return;
+        }
+      }
+
+      function load() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (data && typeof data === "object") {
+            state.picks = data.picks || {};
+          }
+        } catch (err) {
+          state.picks = {};
+        }
+      }
+
+      function showScreen(id) {
+        Array.prototype.forEach.call(document.querySelectorAll(".screen"), function (el) {
+          el.classList.toggle("is-on", el.id === id);
+        });
+        window.scrollTo(0, 0);
+      }
+
+      function renderCards() {
+        cardsGrid.innerHTML = "";
+        TABLES.forEach(function (t, i) {
+          var card = document.createElement("div");
+          card.className = "card";
+          var picked = state.picks[i] || "";
+          var choices = Object.keys(VERDICT_LABEL).map(function (key) {
+            return '<button type="button" class="choice' + (picked === key ? " is-picked" : "") +
+              '" data-table="' + i + '" data-pick="' + key + '">' + VERDICT_LABEL[key] + "</button>";
+          }).join("");
+
+          card.innerHTML =
+            '<div class="card-head">' +
+            '<span class="card-name">' + esc(t.name) + "</span>" +
+            '<span class="card-num">' + (i + 1) + " / " + TABLES.length + "</span>" +
+            "</div>" +
+            '<div class="card-row"><span class="k">Rows</span><span class="v">' + fmt(t.rows) + "</span></div>" +
+            '<div class="card-row"><span class="k">Last written</span><span class="v">' + esc(t.last) + "</span></div>" +
+            '<div class="card-row"><span class="k">Owned by</span><span class="v">' + esc(t.owner) + "</span></div>" +
+            '<div class="card-row"><span class="k">Holds</span><span class="v">' + esc(t.content) + "</span></div>" +
+            '<div class="choices">' + choices + "</div>";
+
+          cardsGrid.appendChild(card);
+        });
+        updateDoneState();
+      }
+
+      cardsGrid.addEventListener("click", function (e) {
+        var btn = e.target.closest(".choice");
+        if (!btn) return;
+        var idx = btn.getAttribute("data-table");
+        var pick = btn.getAttribute("data-pick");
+        state.picks[idx] = state.picks[idx] === pick ? "" : pick;
+        Array.prototype.forEach.call(
+          cardsGrid.querySelectorAll('.choice[data-table="' + idx + '"]'),
+          function (el) { el.classList.toggle("is-picked", el.getAttribute("data-pick") === state.picks[idx]); }
+        );
+        save();
+        updateDoneState();
+      });
+
+      function countPicked() {
+        return TABLES.filter(function (t, i) { return !!state.picks[i]; }).length;
+      }
+
+      function updateDoneState() {
+        var done = countPicked() === TABLES.length;
+        doneBtn.disabled = !done;
+        doneBtn.textContent = done ? "Done" : "Done (" + countPicked() + "/" + TABLES.length + ")";
+      }
+
+      function renderSummary() {
+        var tbody = $("summaryTable").querySelector("tbody");
+        tbody.innerHTML = "";
+        TABLES.forEach(function (t, i) {
+          var tr = document.createElement("tr");
+          var pick = state.picks[i] || "";
+          tr.innerHTML =
+            "<td>" + esc(t.name) + "</td>" +
+            '<td class="pick">' + esc(VERDICT_LABEL[pick] || "-") + "</td>";
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderAnswers() {
+        var list = $("answersList");
+        list.innerHTML = "";
+        TABLES.forEach(function (t, i) {
+          var pick = state.picks[i] || "";
+          var block = document.createElement("div");
+          block.className = "answer";
+          var mine = pick ? '<p class="yourpick">Your pick: ' + esc(VERDICT_LABEL[pick]) + "</p>" : "";
+          var trap = t.trap ? '<div class="trap">' + esc(t.trap) + "</div>" : "";
+          block.innerHTML =
+            '<div class="answer-head">' +
+            '<span class="answer-name">' + (i + 1) + ". " + esc(t.name) + "</span>" +
+            '<span class="verdict ' + t.verdict + '">' + VERDICT_LABEL[t.verdict] + "</span>" +
+            "</div>" +
+            "<p>" + esc(t.why) + "</p>" +
+            trap +
+            mine;
+          list.appendChild(block);
+        });
+      }
+
+      function paintTimer() {
+        var safe = Math.max(0, remaining);
+        var m = Math.floor(safe / 60);
+        var s = safe % 60;
+        timerEl.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        timerEl.classList.toggle("is-low", safe <= 30 && safe > 0);
+      }
+
+      function startTimer() {
+        remaining = 300;
+        finished = false;
+        clearInterval(timerId);
+        paintTimer();
+        timerId = setInterval(function () {
+          if (finished) return;
+          remaining -= 1;
+          paintTimer();
+          if (remaining <= 0) {
+            clearInterval(timerId);
+            timerEl.textContent = "00:00";
+            timerEl.classList.add("is-low");
+            if (navigator.vibrate) navigator.vibrate([180, 120, 180]);
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        finished = true;
+        clearInterval(timerId);
+        bottomBar.style.display = "none";
+        mainWrap.classList.remove("is-timed");
+      }
+
+      function openDrill() {
+        load();
+        renderCards();
+        navLabel.textContent = "Drill";
+        bottomBar.style.display = "block";
+        mainWrap.classList.add("is-timed");
+        showScreen("screenCards");
+        startTimer();
+      }
+
+      $("briefBtn").addEventListener("click", function () {
+        navLabel.textContent = "Briefing";
+        showScreen("screenBrief");
+      });
+
+      $("backToStory").addEventListener("click", function () {
+        navLabel.textContent = "Story";
+        showScreen("screenStory");
+      });
+
+      $("startBtn").addEventListener("click", openDrill);
+
+      doneBtn.addEventListener("click", function () {
+        stopTimer();
+        renderSummary();
+        navLabel.textContent = "Summary";
+        showScreen("screenSummary");
+      });
+
+      $("revealBtn").addEventListener("click", function () {
+        renderAnswers();
+        navLabel.textContent = "Answers";
+        showScreen("screenAnswers");
+      });
+
+      $("restartBtn").addEventListener("click", function () {
+        state.picks = {};
+        save();
+        openDrill();
+      });
+    })();
+  </script>
+</body>
+
+</html>
